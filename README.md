@@ -50,11 +50,25 @@ docker run -d --name ccc181-final -p 8080:80 ccc181-final:1.0
 
 ## Deployment
 
+- **Live link (Vercel production):** https://internship-frontend-smoky.vercel.app
+- **GitHub repository:** https://github.com/jasminella-914/internship-frontend
 - **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs `npm ci`, lint, tests (if any), and `npm run build` on every push and pull request to `main`.
 - **CD:** Vercel is connected to this repository. Every pull request gets a preview link; every merge to `main` deploys to production automatically.
 - `vercel.json` rewrites all routes to `index.html`, so refreshing an inner page does not give a 404.
-- No secrets are used. This project uses mock data only.
+- **Environment variables:** none. This project uses mock data only; no `.env` or secrets are committed.
 - **Rollback:** Vercel → Project → Deployments → pick an earlier Ready deployment → ⋯ → Instant Rollback / Promote to Production.
+
+### Run the project locally
+
+1. Install Node.js 22 LTS.
+2. Clone the repository and install dependencies:
+   ```bash
+   git clone https://github.com/jasminella-914/internship-frontend.git
+   cd internship-frontend
+   npm ci
+   ```
+3. Start the dev server: `npm run dev`
+4. Open http://localhost:5173
 
 ## Project structure
 
