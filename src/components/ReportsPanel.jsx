@@ -15,7 +15,20 @@ export default function ReportsPanel({ editable = false }) {
   const years = [...new Set(db.deployments.map((d) => d.school_year))].sort().reverse();
   const programLocked = user.role_id === 2 || user.role_id === 3;
   const [schoolYear, setSchoolYear] = useState(years[0] || '');
-  const [programId, setProgramId] = useState(programLocked ? user.program_id : db.programs[0].program_id);
+  // OVCAA sees all programs; open on the first program that has deployed interns
+  // so the page does not start on an empty report.
+  const firstProgramWithInterns = () => {
+    const ids = new Set(
+      db.deployments
+        .filter((d) => d.school_year === years[0] && ['Cleared', 'Ongoing', 'Completed'].includes(d.status))
+        .map((d) => db.students.find((st) => st.student_id === d.student_id)?.program_id),
+    );
+    return (db.programs.find((p) => ids.has(p.program_id)) || db.programs[0]).program_id;
+  };
+  const [selectedProgramId, setProgramId] = useState(programLocked ? user.program_id : firstProgramWithInterns);
+  // Coordinators and Chairpersons are always held to their own program, even if
+  // the disabled dropdown's value is changed through the browser's dev tools.
+  const programId = programLocked ? user.program_id : selectedProgramId;
   const [type, setType] = useState('Form 04');
   const [narrative, setNarrative] = useState('');
   const program = db.programs.find((p) => p.program_id === Number(programId));

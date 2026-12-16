@@ -62,7 +62,12 @@ export default function CoordinatorDashboard() {
     })),
     ...awaitingAudit.map((d) => ({
       key: `a${d.deployment.deployment_id}`, d, to: '/coordinator/pre-internship',
-      text: 'Submitted pre-internship documents awaiting clearance audit.',
+      text: (() => {
+        const waiting = d.requirements.filter((r) => r.status === 'Submitted').length;
+        const returned = d.requirements.filter((r) => r.status === 'Returned').length;
+        return `${waiting} submitted document${waiting === 1 ? '' : 's'} awaiting clearance audit`
+          + (returned ? ` (${returned} returned to the student for correction).` : '.');
+      })(),
     })),
     ...flaggedDtr.map((e) => ({
       key: `t${e.dtr_id}`, d: byId[e.deployment_id], to: '/coordinator/monitoring',

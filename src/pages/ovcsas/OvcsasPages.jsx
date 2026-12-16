@@ -12,7 +12,16 @@ export function OvcsasDashboard() {
   if (!ready) return <Loading />;
 
   const sensitiveIds = db.requirementTypes.filter((t) => t.is_sensitive).map((t) => t.requirement_type_id);
-  const welfare = db.studentRequirements.filter((r) => sensitiveIds.includes(r.requirement_type_id));
+  // Count the same students the verification queue shows: approved placements
+  // that are not yet completed. Completed interns' documents are archived.
+  const queueDeploymentIds = new Set(
+    db.deployments
+      .filter((d) => d.placement_status === 'Approved' && d.status !== 'Completed')
+      .map((d) => d.deployment_id),
+  );
+  const welfare = db.studentRequirements.filter(
+    (r) => sensitiveIds.includes(r.requirement_type_id) && queueDeploymentIds.has(r.deployment_id),
+  );
   const count = (s) => welfare.filter((r) => r.status === s).length;
 
   return (

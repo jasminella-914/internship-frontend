@@ -35,7 +35,7 @@ export default function StudentRequirements() {
 
   return (
     <>
-      <PageHeader title="Pre-Internship Requirements" subtitle="Upload a scanned copy of each requirement. Only returned items need to be uploaded again." />
+      <PageHeader title="Pre-Internship Requirements" subtitle="Upload a scanned copy of each requirement. You can replace a file until it is verified; returned items must be uploaded again." />
       {!dep || dep.placement_status !== 'Approved' ? (
         <Card>
           <EmptyState message="Your checklist appears after the coordinator approves your HTE placement." />
