@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LuMenu, LuLogOut, LuUser } from 'react-icons/lu';
+import { LuMenu, LuLogOut, LuUser, LuBell, LuChevronDown, LuRotateCcw } from 'react-icons/lu';
 import { useAuth, useData, useToast } from '../context/hooks';
 import { NAV } from '../config/navigation';
 import { fullName } from '../utils/helpers';
@@ -22,6 +22,7 @@ export default function Layout() {
       return false;
     }
   }); // desktop: icon-only sidebar
+  const [menu, setMenu] = useState(null); // 'notifications' | 'user' | null
   const role = db.roles.find((r) => r.role_id === user.role_id);
   const items = NAV[user.role_id] || [];
 
@@ -46,6 +47,7 @@ export default function Layout() {
   }
 
   function handleReset() {
+    setMenu(null);
     if (window.confirm('Reset all demo data to the original sample records?')) {
       reset();
       toast.show('Demo data has been reset.');
@@ -73,12 +75,44 @@ export default function Layout() {
             <small>Mindanao State University at Naawan</small>
           </div>
         </div>
-        <div className="topbar-user">
-          <LuUser aria-hidden="true" />
-          <div className="topbar-user-text">
-            <span>{fullName(user)}</span>
-            <small>{role?.role_name}</small>
-          </div>
+        <div className="topbar-right">
+          <button
+            type="button" className="icon-btn topbar-icon" aria-label="Notifications"
+            aria-expanded={menu === 'notifications'} onClick={() => setMenu(menu === 'notifications' ? null : 'notifications')}
+          >
+            <LuBell size={20} />
+          </button>
+          <span className="topbar-divider" aria-hidden="true" />
+          <button
+            type="button" className="topbar-user" aria-haspopup="menu"
+            aria-expanded={menu === 'user'} onClick={() => setMenu(menu === 'user' ? null : 'user')}
+          >
+            <LuUser aria-hidden="true" size={20} />
+            <span className="topbar-user-text">{fullName(user)}</span>
+            <LuChevronDown aria-hidden="true" size={18} />
+          </button>
+
+          {menu && <div className="menu-backdrop" onClick={() => setMenu(null)} />}
+          {menu === 'notifications' && (
+            <div className="topbar-menu-panel" role="dialog" aria-label="Notifications">
+              <strong>Notifications</strong>
+              <p className="muted small">You&apos;re all caught up. Items that need your action are listed on your dashboard.</p>
+            </div>
+          )}
+          {menu === 'user' && (
+            <div className="topbar-menu-panel" role="menu">
+              <div className="menu-user">
+                <strong>{fullName(user)}</strong>
+                <span className="muted small">{role?.role_name} • {user.email}</span>
+              </div>
+              <button type="button" role="menuitem" className="menu-item" onClick={handleReset}>
+                <LuRotateCcw aria-hidden="true" /> Reset demo data
+              </button>
+              <button type="button" role="menuitem" className="menu-item" onClick={handleLogout}>
+                <LuLogOut aria-hidden="true" /> Logout
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
