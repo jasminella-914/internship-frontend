@@ -3,7 +3,7 @@
 CCC 181 final project, BSIT 3-B, CBIT, MSU at Naawan.
 Frontend only (React + Vite) with mock data aligned to our SRS v1.0.0.
 
-- **Live (Vercel):** https://YOUR-PROJECT.vercel.app  ← replace after deploying
+- **Live (Vercel):** https://internship-frontend-smoky.vercel.app/ 
 - **Members:** Norjane B. Lentija, Jessanie L. Sacabin, Daniela Rose J. Suico
 
 ## Demo accounts (mock data only)
