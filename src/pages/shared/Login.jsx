@@ -85,7 +85,7 @@ export default function Login() {
       <main className="auth-main">
         <div className="auth-form-wrap">
           <h1 className="auth-title">Welcome</h1>
-          <p className="auth-subtitle">Log in to your account to get started.</p>
+          <p className="auth-subtitle">Log in to your IMMS account to get started.</p>
 
           <form onSubmit={submit} noValidate>
             {message && <div className={`login-alert login-alert-${message.tone}`} role="alert">{message.text}</div>}
