@@ -296,6 +296,11 @@ input[type='checkbox'], input[type='radio'] { width: auto; min-height: auto; }
   .auth-points { display: block; }
 }
 
+/* ---------- Hamburger menu button ---------- */
+.topbar-menu { width: 40px; height: 40px; justify-content: center; align-items: center; border-radius: 8px; color: #fff; }
+.topbar-menu:hover { background: rgba(255, 255, 255, 0.12); }
+.topbar-menu:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+
 /* ---------- Tablet ---------- */
 @media (min-width: 640px) {
   .form-grid { grid-template-columns: repeat(2, 1fr); }
@@ -308,7 +313,7 @@ input[type='checkbox'], input[type='radio'] { width: auto; min-height: auto; }
 
 /* ---------- Desktop: sidebar always visible ---------- */
 @media (min-width: 1024px) {
-  .topbar-menu { display: none; }
+  /* .topbar-menu { display: none; } */
   .sidebar { transform: none; }
   .sidebar-backdrop { display: none; }
   .content { margin-left: 260px; padding: calc(var(--topbar-h) + 1.5rem) 2rem 2rem; }
@@ -318,6 +323,18 @@ input[type='checkbox'], input[type='radio'] { width: auto; min-height: auto; }
   .card-grid { grid-template-columns: repeat(3, 1fr); }
   .form-grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+
+/* ---------- Desktop: collapsed (icon-only) sidebar ---------- */
+@media (min-width: 1024px) {
+  .sidebar, .content { transition: width 0.2s ease, margin-left 0.2s ease; }
+  .app-shell.sidebar-collapsed .sidebar { width: 76px; padding-left: 0.6rem; padding-right: 0.6rem; }
+  .app-shell.sidebar-collapsed .content { margin-left: 76px; }
+  .app-shell.sidebar-collapsed .nav-link { justify-content: center; padding: 0.7rem 0; }
+  .app-shell.sidebar-collapsed .nav-link span,
+  .app-shell.sidebar-collapsed .sidebar-foot .link-btn { display: none; }
+}
+
 
 /* ---------- Print (SIP Form PDF via "Save as PDF") ---------- */
 @media print {

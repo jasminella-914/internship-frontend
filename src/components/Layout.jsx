@@ -6,15 +6,39 @@ import { NAV } from '../config/navigation';
 import { fullName } from '../utils/helpers';
 import ErrorBoundary from './ErrorBoundary';
 
+const COLLAPSE_KEY = 'imms-sidebar-collapsed';
+
 // Top bar + sidebar shell (matches the SRS prototype: dark top bar, left menu).
 export default function Layout() {
   const { user, logout } = useAuth();
   const { db, reset } = useData();
   const toast = useToast();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false); // phone/tablet: slide-out drawer
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(COLLAPSE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }); // desktop: icon-only sidebar
   const role = db.roles.find((r) => r.role_id === user.role_id);
   const items = NAV[user.role_id] || [];
+
+  // Desktop (1024px+): collapse to icons. Smaller screens: open/close the drawer.
+  function toggleMenu() {
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+      const next = !collapsed;
+      setCollapsed(next);
+      try {
+        localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0');
+      } catch {
+        // Storage unavailable: the choice just won't be remembered.
+      }
+    } else {
+      setOpen((o) => !o);
+    }
+  }
 
   function handleLogout() {
     logout();
@@ -29,9 +53,17 @@ export default function Layout() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
       <header className="topbar">
-        <button type="button" className="icon-btn topbar-menu" onClick={() => setOpen((o) => !o)} aria-label="Toggle menu">
+        <button
+          type="button"
+          className="icon-btn topbar-menu"
+          onClick={toggleMenu}
+          aria-label="Toggle menu"
+          aria-controls="app-sidebar"
+          aria-expanded={open || !collapsed}
+          title="Menu"
+        >
           <LuMenu size={22} />
         </button>
         <div className="brand">
@@ -50,10 +82,10 @@ export default function Layout() {
         </div>
       </header>
 
-      <aside className={`sidebar ${open ? 'open' : ''}`}>
+      <aside id="app-sidebar" className={`sidebar ${open ? 'open' : ''}`}>
         <nav>
           {items.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className="nav-link" onClick={() => setOpen(false)}>
+            <NavLink key={to} to={to} end={end} className="nav-link" title={label} onClick={() => setOpen(false)}>
               <Icon aria-hidden="true" size={20} />
               <span>{label}</span>
             </NavLink>
@@ -61,7 +93,7 @@ export default function Layout() {
         </nav>
         <div className="sidebar-foot">
           <button type="button" className="link-btn" onClick={handleReset}>Reset demo data</button>
-          <button type="button" className="nav-link logout" onClick={handleLogout}>
+          <button type="button" className="nav-link logout" title="Logout" onClick={handleLogout}>
             <LuLogOut aria-hidden="true" size={20} />
             <span>Logout</span>
           </button>

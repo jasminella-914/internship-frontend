@@ -1,12 +1,3 @@
-// =============================================================================
-// MOCK / SAMPLE DATA — aligned with SRS Section 8.2 (Data Dictionary)
-// Table and field names follow the SRS exactly (snake_case) so every screen
-// can be traced back to a table. All people and companies are FICTIONAL
-// (NFR-PRV-03: demonstrations must use sample/anonymized records).
-// Demo password for every account: Demo@1234 (mock only — a real backend
-// would store a salted hash in Users.password_hash, never a plain password).
-// =============================================================================
-
 export const ROLES = {
   STUDENT: 1,
   COORDINATOR: 2,
@@ -34,11 +25,11 @@ export const programs = [
 const PW = 'Demo@1234';
 
 export const users = [
-  { user_id: 1, role_id: 4, program_id: null, email: 'ovcaa@msun-demo.edu.ph', password: PW, first_name: 'Elena', last_name: 'Villanueva', is_active: true, activated_at: '2026-08-01T08:00:00', created_by: null },
-  { user_id: 2, role_id: 5, program_id: null, email: 'ovcsas@msun-demo.edu.ph', password: PW, first_name: 'Ramon', last_name: 'Dizon', is_active: true, activated_at: '2026-08-01T08:00:00', created_by: 1 },
-  { user_id: 3, role_id: 3, program_id: 3, email: 'chair.it@msun-demo.edu.ph', password: PW, first_name: 'Liza', last_name: 'Mercado', is_active: true, activated_at: '2026-08-01T08:00:00', created_by: 1 },
-  { user_id: 4, role_id: 2, program_id: 3, email: 'coord.it@msun-demo.edu.ph', password: PW, first_name: 'Carlo', last_name: 'Mendoza', is_active: true, activated_at: '2026-08-01T08:00:00', created_by: 1 },
-  { user_id: 5, role_id: 2, program_id: 2, email: 'coord.hm@msun-demo.edu.ph', password: PW, first_name: 'Grace', last_name: 'Abellana', is_active: true, activated_at: '2026-08-01T08:00:00', created_by: 1 },
+  { user_id: 1, role_id: 4, program_id: null, email: 'ovcaa@msun-demo.edu.ph', password: PW, first_name: 'Gergie', last_name: 'Ambato', is_active: true, activated_at: '2026-08-01T08:00:00', created_by: null },
+  { user_id: 2, role_id: 5, program_id: null, email: 'ovcsas@msun-demo.edu.ph', password: PW, first_name: 'Sylvia', last_name: 'Labial', is_active: true, activated_at: '2026-08-01T08:00:00', created_by: 1 },
+  { user_id: 3, role_id: 3, program_id: 3, email: 'chair.it@msun-demo.edu.ph', password: PW, first_name: 'Jehannie', last_name: 'Macasawang', is_active: true, activated_at: '2026-08-01T08:00:00', created_by: 1 },
+  { user_id: 4, role_id: 2, program_id: 3, email: 'coord.it@msun-demo.edu.ph', password: PW, first_name: 'Cris', last_name: 'Gulfan', is_active: true, activated_at: '2026-08-01T08:00:00', created_by: 1 },
+  { user_id: 5, role_id: 2, program_id: 2, email: 'coord.hm@msun-demo.edu.ph', password: PW, first_name: 'Wendell', last_name: 'Galeos', is_active: true, activated_at: '2026-08-01T08:00:00', created_by: 1 },
   { user_id: 6, role_id: 3, program_id: 2, email: 'chair.hm@msun-demo.edu.ph', password: PW, first_name: 'Noel', last_name: 'Pacana', is_active: true, activated_at: '2026-08-01T08:00:00', created_by: 1 },
   // Students
   { user_id: 10, role_id: 1, program_id: null, email: 'rafael.degracia@msun-demo.edu.ph', password: PW, first_name: 'Rafael', last_name: 'De Gracia', is_active: true, activated_at: '2026-08-05T09:00:00', created_by: 1 },
