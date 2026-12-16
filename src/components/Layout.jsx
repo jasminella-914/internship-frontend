@@ -35,7 +35,7 @@ export default function Layout() {
           <LuMenu size={22} />
         </button>
         <div className="brand">
-          <span className="brand-logo" aria-hidden="true">M</span>
+          <img className="brand-logo" src="/msun-logo.png" alt="" />
           <div>
             <strong>MSUN Internship Portal</strong>
             <small>Mindanao State University at Naawan</small>

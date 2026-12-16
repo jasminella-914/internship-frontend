@@ -63,7 +63,7 @@ export default function Login() {
       <aside className="auth-hero">
         <div className="auth-hero-inner">
           <div className="auth-brand">
-            <img className="auth-logo" src="/msun-logo.png" alt="MSU at Naawan logo" />
+            <img className="auth-logo" src="public/msun-logo.png" alt="MSU at Naawan logo" />
             <div>
               <strong>Mindanao State University at Naawan</strong>
               <small>College of Business and Information Technology</small>

@@ -327,3 +327,14 @@ input[type='checkbox'], input[type='radio'] { width: auto; min-height: auto; }
   .print-title, .print-only { display: block; }
   .print-area textarea, .print-area .field { display: none; }
 }
+
+
+/*logo image*/
+img.auth-logo,
+img.brand-logo {
+  object-fit: cover;
+  background: transparent;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+}
