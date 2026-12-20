@@ -38,6 +38,8 @@ export function torEligible(db, studentId) {
 
 // Due date of a requirement, from the student's batch (Requirements Setup).
 export function requirementDue(db, studentId, type) {
+  // A requirement can have its own due date (Requirements Setup); otherwise the phase deadline.
+  if (type.due_date) return type.due_date;
   const batch = batchOf(db, studentId);
   if (!batch) return null;
   return type.phase === 3 ? batch.phase3_due : batch.phase1_due;

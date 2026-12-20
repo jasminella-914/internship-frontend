@@ -23,9 +23,14 @@ import ReviewQueue from './pages/supervisor/ReviewQueue';
 import EvaluationPage from './pages/supervisor/EvaluationPage';
 
 import CoordinatorDashboard from './pages/coordinator/CoordinatorDashboard';
-import PreInternship from './pages/coordinator/PreInternship';
+import Students from './pages/coordinator/Students';
+import RequirementsSetup from './pages/coordinator/RequirementsSetup';
+import Reports from './pages/coordinator/Reports';
+import SoRequirements from './pages/coordinator/SoRequirements';
+import SipReports from './pages/coordinator/SipReports';
+import AccountSettings from './pages/shared/AccountSettings';
 import Monitoring from './pages/coordinator/Monitoring';
-import Grading from './pages/coordinator/Grading';
+import Grades from './pages/coordinator/Grades';
 import MoaHte from './pages/coordinator/MoaHte';
 
 import { ChairDashboard, ChairRequirements, ChairMoas, ChairEvaluations, ChairReports } from './pages/chair/ChairPages';
@@ -75,15 +80,15 @@ export default function App() {
 
               <Route path="/coordinator" element={<ProtectedRoute role={ROLES.COORDINATOR} />}>
                 <Route index element={<CoordinatorDashboard />} />
-                <Route path="requirements-setup" element={<ComingSoon title="Requirements Setup" />} />
-                <Route path="students" element={<PreInternship />} />
-                <Route path="reports" element={<Monitoring />} />
-                <Route path="so" element={<ComingSoon title="SO Requirements" />} />
+                <Route path="requirements-setup" element={<RequirementsSetup />} />
+                <Route path="students" element={<Students />} />
+                <Route path="reports" element={<Reports />} />
+                <Route path="so" element={<SoRequirements />} />
                 <Route path="htes" element={<MoaHte />} />
                 <Route path="monitoring" element={<Monitoring />} />
-                <Route path="grades" element={<Grading />} />
-                <Route path="sip" element={<Grading />} />
-                <Route path="settings" element={<ComingSoon title="Settings" />} />
+                <Route path="grades" element={<Grades />} />
+                <Route path="sip" element={<SipReports />} />
+                <Route path="settings" element={<AccountSettings />} />
                 <Route path="pre-internship" element={<Navigate to="/coordinator/students" replace />} />
                 <Route path="grading" element={<Navigate to="/coordinator/grades" replace />} />
                 <Route path="moa-hte" element={<Navigate to="/coordinator/htes" replace />} />

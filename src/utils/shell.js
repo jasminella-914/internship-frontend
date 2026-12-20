@@ -4,6 +4,7 @@
 import { ROLES } from '../data/mockData';
 import { daysUntil, moaCompliance } from './helpers';
 import { scopedDeployments } from './selectors';
+import { queueCounts } from './coordinator';
 
 function scope(db, user) {
   const deps = scopedDeployments(db, user);
@@ -35,7 +36,7 @@ function moasNeedingAction(db) {
 
 // Numbers shown beside the menu items. Keys match `badge` in config/navigation.js.
 export function navCounts(db, user) {
-  const { deps, reqs, sensitiveTypes, dtr, journals } = scope(db, user);
+  const { reqs, sensitiveTypes, dtr, journals } = scope(db, user);
   switch (user.role_id) {
     case ROLES.STUDENT:
       return {
@@ -47,13 +48,16 @@ export function navCounts(db, user) {
         dtr: dtr.filter((e) => e.status === 'Pending').length,
         reports: journals.filter((j) => j.status === 'Submitted').length,
       };
-    case ROLES.COORDINATOR:
+    case ROLES.COORDINATOR: {
+      const q = queueCounts(db, user);
       return {
-        students:
-          reqs.filter((r) => r.status === 'Submitted' && !sensitiveTypes.has(r.requirement_type_id)).length +
-          deps.filter((d) => d.deployment.placement_status === 'Requested').length,
-        htes: moasNeedingAction(db).length,
+        students: q.docsToVerify + q.noteReady + q.choicesToApprove,
+        reports: q.reportsToGrade,
+        so: q.soReturned + (q.soCanSend ? 1 : 0),
+        htes: q.moaRenewal + q.proposals,
+        grades: q.toRelease,
       };
+    }
     case ROLES.CHAIRPERSON:
       return { htes: moasNeedingAction(db).length };
     case ROLES.OVCSAS:
@@ -68,7 +72,7 @@ export function navCounts(db, user) {
 // Notifications for the bell. Each has a stable id so "read" can be remembered.
 // link is the page to open; tone is info | success | warning | danger.
 export function notificationsFor(db, user) {
-  const { deps, reqs, sensitiveTypes, dtr, journals } = scope(db, user);
+  const { reqs, sensitiveTypes, dtr, journals } = scope(db, user);
   const typeName = (id) => db.requirementTypes.find((t) => t.requirement_type_id === id)?.name ?? 'A requirement';
   const list = [];
   const add = (id, title, message, link, tone, at) => list.push({ id, title, message, link, tone, at });
@@ -93,12 +97,18 @@ export function notificationsFor(db, user) {
   }
 
   if (user.role_id === ROLES.COORDINATOR) {
-    const toVerify = reqs.filter((r) => r.status === 'Submitted' && !sensitiveTypes.has(r.requirement_type_id)).length;
-    const requests = deps.filter((d) => d.deployment.placement_status === 'Requested');
-    if (toVerify) add('co-req', 'Requirements to verify', `${toVerify} uploaded ${toVerify === 1 ? 'requirement is' : 'requirements are'} waiting for verification.`, '/coordinator/students', 'info');
-    requests.forEach((d) =>
-      add(`co-pl-${d.deployment.deployment_id}`, 'Placement request', `${d.user?.first_name} ${d.user?.last_name} chose ${d.hte?.company_name}.`, '/coordinator/students', 'info'),
-    );
+    const q = queueCounts(db, user);
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    if (q.docsToVerify) add('co-req', 'Requirements to verify', `${plural(q.docsToVerify, 'uploaded document is', 'uploaded documents are')} waiting for your verification.`, '/coordinator/students', 'info');
+    if (q.noteReady) add('co-note', 'Completion note ready', `${plural(q.noteReady, 'student has', 'students have')} Phase 1 verified and the TOR checked. Issue the Completion of Requirements Note.`, '/coordinator/students', 'success');
+    if (q.choicesToApprove) add('co-choices', 'HTE choices to approve', `${plural(q.choicesToApprove, 'student sent', 'students sent')} ranked HTE choices.`, '/coordinator/students', 'warning');
+    if (q.proposals) add('co-prop', 'Walk-in HTE proposal', `${plural(q.proposals, 'proposal is', 'proposals are')} waiting for your review.`, '/coordinator/htes', 'info');
+    if (q.reportsToGrade) add('co-reports', 'Weekly reports to grade', `${plural(q.reportsToGrade, 'report is', 'reports are')} waiting for a grade${q.aiFlags ? ` (${q.aiFlags} AI flag${q.aiFlags > 1 ? 's' : ''})` : ''}.`, '/coordinator/reports', q.aiFlags ? 'danger' : 'warning');
+    if (q.moaBlocked) add('co-moa-hold', 'Students on hold', `${plural(q.moaBlocked, 'accepted student is', 'accepted students are')} on hold until the MOA is executed.`, '/coordinator/htes', 'danger');
+    if (q.moaRenewal) add('co-moa-renew', 'MOA due for renewal', `${plural(q.moaRenewal, 'MOA expires', 'MOAs expire')} within 30 days or already expired.`, '/coordinator/htes', 'danger');
+    if (q.soReturned) add('co-so-ret', 'Special Order item returned', `${plural(q.soReturned, 'packet item was', 'packet items were')} returned. Upload a corrected copy.`, '/coordinator/so', 'danger');
+    if (q.soCanSend) add('co-so-send', 'Special Order packet ready', 'Every packet item is ready. Send it to the Department Chairperson.', '/coordinator/so', 'warning');
+    if (q.toRelease) add('co-release', 'Grades ready to release', `${plural(q.toRelease, 'partial grade is', 'partial grades are')} ready to release.`, '/coordinator/grades', 'success');
   }
 
   if (user.role_id === ROLES.OVCSAS) {
@@ -106,8 +116,8 @@ export function notificationsFor(db, user) {
     if (toVerify) add('ov-req', 'Documents to verify', `${toVerify} medical, consent or insurance ${toVerify === 1 ? 'document is' : 'documents are'} waiting for you.`, '/ovcsas/verify', 'info');
   }
 
-  if ([ROLES.COORDINATOR, ROLES.CHAIRPERSON, ROLES.OVCAA].includes(user.role_id)) {
-    const base = { [ROLES.COORDINATOR]: '/coordinator', [ROLES.CHAIRPERSON]: '/chair', [ROLES.OVCAA]: '/ovcaa' }[user.role_id];
+  if ([ROLES.CHAIRPERSON, ROLES.OVCAA].includes(user.role_id)) {
+    const base = { [ROLES.CHAIRPERSON]: '/chair', [ROLES.OVCAA]: '/ovcaa' }[user.role_id];
     moasNeedingAction(db).forEach((m) => {
       const hte = db.htes.find((h) => h.hte_id === m.hte_id);
       const days = daysUntil(m.expiration_date);

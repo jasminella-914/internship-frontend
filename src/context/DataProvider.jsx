@@ -17,6 +17,7 @@ const PK = {
   // revised design
   batches: 'batch_id', hteChoices: 'choice_id', hteProposals: 'proposal_id', soPackets: 'packet_id',
   soPacketItems: 'item_id', feedback: 'feedback_id', exitRequirements: 'exit_id', programSettings: 'program_id',
+  requirementTypes: 'requirement_type_id',
 };
 
 function loadInitial() {
@@ -43,6 +44,12 @@ function reducer(state, action) {
         ...state,
         [action.table]: state[action.table].map((r) => (r[pk] === action.id ? { ...r, ...action.changes } : r)),
       };
+    }
+    case 'remove': {
+      // Removes rows by primary key (used for requirements the Coordinator added and then removed).
+      const pk = PK[action.table];
+      const ids = new Set(action.ids);
+      return { ...state, [action.table]: state[action.table].filter((r) => !ids.has(r[pk])) };
     }
     case 'audit': {
       const entry = { log_id: nextId(state.auditLogs, 'log_id'), logged_at: new Date().toISOString(), ...action.entry };
@@ -77,8 +84,9 @@ export default function DataProvider({ children }) {
   const update = useCallback((table, id, changes) => dispatch({ type: 'update', table, id, changes }), []);
   // FR-1.06: record sensitive actions in AuditLogs.
   const audit = useCallback((user_id, action, entity, entity_id) => dispatch({ type: 'audit', entry: { user_id, action, entity, entity_id } }), []);
+  const remove = useCallback((table, ids) => dispatch({ type: 'remove', table, ids }), []);
   const reset = useCallback(() => dispatch({ type: 'reset' }), []);
 
-  const value = useMemo(() => ({ db, insert, update, audit, reset }), [db, insert, update, audit, reset]);
+  const value = useMemo(() => ({ db, insert, update, remove, audit, reset }), [db, insert, update, remove, audit, reset]);
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
