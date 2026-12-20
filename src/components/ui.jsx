@@ -5,10 +5,11 @@ import { LuInbox, LuX, LuTriangleAlert } from 'react-icons/lu';
 
 const STATUS_TONE = {
   Verified: 'success', Approved: 'success', Executed: 'success', Active: 'success', Issued: 'success',
-  Cleared: 'success', Ongoing: 'info', Completed: 'neutral', Released: 'success', Submitted: 'info',
+  Cleared: 'success', Ongoing: 'navy', Completed: 'neutral', Released: 'success', Submitted: 'navy',
   Pending: 'warning', Routing: 'warning', Drafted: 'neutral', Computed: 'info', Requested: 'warning',
   Returned: 'danger', Expired: 'danger', Inactive: 'neutral', Terminated: 'danger', 'Not issued': 'neutral',
   Draft: 'neutral', Certified: 'info', Signed: 'info', Disabled: 'danger', 'Not activated': 'warning',
+  Graded: 'navy', Corrected: 'info', Late: 'warning', 'Past due': 'danger', Flagged: 'danger', Expiring: 'warning',
 };
 
 export function StatusBadge({ status, tone }) {
