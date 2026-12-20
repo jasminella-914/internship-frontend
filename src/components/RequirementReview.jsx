@@ -27,14 +27,15 @@ export default function RequirementReview({ scope, title = 'Student Clearance & 
   const [torFor, setTorFor] = useState(null); // requirement row
   const [preview, setPreview] = useState(null);
 
-  // OVCSAS sees ONLY sensitive welfare documents (FR-2.07, NFR-PRV-01).
-  const visibleType = (typeId) => {
-    const t = db.requirementTypes.find((x) => x.requirement_type_id === typeId);
-    return scope === 'ovcsas' ? t.is_sensitive : true;
-  };
+  // OVCSAS sees ONLY the items it verifies: requirements 5–8 (FR-2.07, NFR-PRV-01).
+  const typeOf = (typeId) => db.requirementTypes.find((x) => x.requirement_type_id === typeId);
+  const visibleType = (typeId) => (scope === 'ovcsas' ? typeOf(typeId)?.verifier === 'OVCSAS' : true);
+  // Each requirement is verified by the office named in its type (revised design).
   const canVerify = (typeId) => {
     if (typeId === TOR_TYPE_ID) return false; // TOR is recorded by the Chairperson only
-    return visibleType(typeId);
+    const verifier = typeOf(typeId)?.verifier;
+    if (scope === 'ovcsas') return verifier === 'OVCSAS';
+    return verifier === 'Coordinator' && ['coordinator', 'chair'].includes(scope);
   };
 
   const rows = scopedDeployments(db, user)

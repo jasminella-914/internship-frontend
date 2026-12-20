@@ -11,7 +11,8 @@ export function OvcsasDashboard() {
   const { db } = useData();
   if (!ready) return <Loading />;
 
-  const sensitiveIds = db.requirementTypes.filter((t) => t.is_sensitive).map((t) => t.requirement_type_id);
+  // OVCSAS verifies requirements 5–8 (revised design).
+  const sensitiveIds = db.requirementTypes.filter((t) => t.verifier === 'OVCSAS').map((t) => t.requirement_type_id);
   // Count the same students the verification queue shows: approved placements
   // that are not yet completed. Completed interns' documents are archived.
   const queueDeploymentIds = new Set(
@@ -34,8 +35,8 @@ export function OvcsasDashboard() {
         <StatCard label="Verified" value={count('Verified')} tone="success" />
       </div>
       <Card title="Your scope">
-        <p className="small">You can view and verify only: {db.requirementTypes.filter((t) => t.is_sensitive).map((t) => t.name).join(', ')}.</p>
-        <Link className="btn" to="/ovcsas/documents">Open Pre-Deployment Docs</Link>
+        <p className="small">You can view and verify only: {db.requirementTypes.filter((t) => t.verifier === 'OVCSAS').map((t) => t.name).join(', ')}.</p>
+        <Link className="btn" to="/ovcsas/verify">Open Pre-Deployment Docs</Link>
       </Card>
     </>
   );

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth, useData, useSimulatedLoad, useToast } from '../../context/hooks';
-import { studentDeployment } from '../../utils/selectors';
+import { phase3Unlocked, requirementsOf } from '../../utils/phase';
 import { fileNameFromPath, formatDate } from '../../utils/helpers';
 import { TOR_TYPE_ID } from '../../data/mockData';
 import { Card, EmptyState, Loading, PageHeader, StatusBadge } from '../../components/ui';
@@ -18,8 +18,10 @@ export default function StudentRequirements() {
   const [errors, setErrors] = useState({});
   if (!ready) return <Loading />;
 
-  const dep = studentDeployment(db, user.user_id);
-  const reqs = dep ? db.studentRequirements.filter((r) => r.deployment_id === dep.deployment_id) : [];
+  // Requirements belong to the student from orientation (revised design).
+  // Phase 3 items appear once the HTE has accepted the student.
+  const unlocked = phase3Unlocked(db, user.user_id);
+  const reqs = requirementsOf(db, user.user_id).filter((r) => r.type.phase === 1 || unlocked);
 
   function handleFile(req, file) {
     if (!file) return;
@@ -29,17 +31,17 @@ export default function StudentRequirements() {
     setErrors((e) => ({ ...e, [req.requirement_id]: error }));
     if (error) return;
     // Mock upload: we only save the file name. The real API uses multipart/form-data (CI-02).
-    update('studentRequirements', req.requirement_id, { file_path: `uploads/dep${dep.deployment_id}/${file.name}`, status: 'Submitted' });
+    update('studentRequirements', req.requirement_id, { file_path: `uploads/student${user.user_id}/${file.name}`, status: 'Submitted', submitted_at: new Date().toISOString() });
     toast.show('File uploaded. Waiting for verification.');
   }
 
   return (
     <>
       <PageHeader title="Pre-Internship Requirements" subtitle="Upload a scanned copy of each requirement. You can replace a file until it is verified; returned items must be uploaded again." />
-      {!dep || dep.placement_status !== 'Approved' ? (
+      {reqs.length === 0 ? (
         <Card>
-          <EmptyState message="Your checklist appears after the coordinator approves your HTE placement." />
-          {!dep && <Link className="btn" to="/student/hte-directory">Choose an HTE</Link>}
+          <EmptyState message="Your checklist appears after the coordinator records your orientation attendance." />
+          <Link className="btn" to="/student/htes">Browse HTEs</Link>
         </Card>
       ) : (
         <Card title="Requirement Checklist">
@@ -73,6 +75,7 @@ export default function StudentRequirements() {
               );
             })}
           </ul>
+          {!unlocked && <p className="muted small">Requirements 9–12 (post-acceptance) appear after your HTE accepts you.</p>}
         </Card>
       )}
     </>

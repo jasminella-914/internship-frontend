@@ -8,8 +8,17 @@ import { scopedDeployments } from './selectors';
 function scope(db, user) {
   const deps = scopedDeployments(db, user);
   const depIds = new Set(deps.map((d) => d.deployment.deployment_id));
-  const reqs = db.studentRequirements.filter((r) => depIds.has(r.deployment_id));
-  const sensitiveTypes = new Set(db.requirementTypes.filter((t) => t.is_sensitive).map((t) => t.requirement_type_id));
+  // Students in scope: by program for the Coordinator and Chairperson, everyone for the
+  // OVCAA and OVCSAS (Phase 1 students have no placement yet), self for a student.
+  const studentIds = new Set(deps.map((d) => d.deployment.student_id));
+  if (user.role_id === ROLES.STUDENT) studentIds.add(user.user_id);
+  db.students
+    .filter((st) => ([ROLES.COORDINATOR, ROLES.CHAIRPERSON].includes(user.role_id) && st.program_id === user.program_id)
+      || [ROLES.OVCAA, ROLES.OVCSAS].includes(user.role_id))
+    .forEach((st) => studentIds.add(st.student_id));
+  const reqs = db.studentRequirements.filter((r) => studentIds.has(r.student_id));
+  // "sensitiveTypes" = the requirements OVCSAS verifies (items 5–8).
+  const sensitiveTypes = new Set(db.requirementTypes.filter((t) => t.verifier === 'OVCSAS').map((t) => t.requirement_type_id));
   const dtr = db.dtrEntries.filter((e) => depIds.has(e.deployment_id));
   const journals = db.journals.filter((j) => depIds.has(j.deployment_id));
   return { deps, reqs, sensitiveTypes, dtr, journals };

@@ -26,11 +26,17 @@ export default function PreInternship() {
     const supervisorId = picked[d.deployment.deployment_id] ? Number(picked[d.deployment.deployment_id]) : null;
     const moa = activeMoaForHte(db, d.hte.hte_id);
     update('deployments', d.deployment.deployment_id, { placement_status: 'Approved', supervisor_id: supervisorId, moa_id: moa?.moa_id ?? null, coordinator_id: user.user_id });
-    // Create the per-deployment checklist from RequirementTypes (FR-2.06).
-    db.requirementTypes.forEach((t) => insert('studentRequirements', {
-      deployment_id: d.deployment.deployment_id, requirement_type_id: t.requirement_type_id, file_path: null,
-      status: 'Pending', remarks: null, verified_by: null, verified_at: null,
-    }));
+    // The checklist exists since orientation (revised design). Link it to this
+    // deployment and add any requirement type the student does not have yet (FR-2.06).
+    db.studentRequirements
+      .filter((r) => r.student_id === d.deployment.student_id && r.deployment_id == null)
+      .forEach((r) => update('studentRequirements', r.requirement_id, { deployment_id: d.deployment.deployment_id }));
+    db.requirementTypes
+      .filter((t) => !db.studentRequirements.some((r) => r.student_id === d.deployment.student_id && r.requirement_type_id === t.requirement_type_id))
+      .forEach((t) => insert('studentRequirements', {
+        student_id: d.deployment.student_id, deployment_id: d.deployment.deployment_id, requirement_type_id: t.requirement_type_id,
+        file_path: null, status: 'Pending', remarks: null, submitted_at: null, verified_by: null, verified_at: null,
+      }));
     audit(user.user_id, 'Approved student placement', 'Deployments', d.deployment.deployment_id);
     toast.show(`Placement approved for ${fullName(d.user)}.${moa?.status === 'Executed' ? '' : ' Note: the MOA is not executed — the deployment is flagged.'}`);
   }

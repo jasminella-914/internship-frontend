@@ -3,7 +3,9 @@ import { DataContext } from './contexts';
 import { createSeedDatabase } from '../data/mockData';
 import { nextId } from '../utils/helpers';
 
-const STORAGE_KEY = 'imms-demo-db-v1';
+// v2: revised design data (phases, batches, SO packets). A new key makes every
+// browser start from the new sample data instead of an old saved copy.
+const STORAGE_KEY = 'imms-demo-db-v2';
 
 // Primary-key field of every table (used to generate IDs and update rows).
 const PK = {
@@ -12,6 +14,9 @@ const PK = {
   dtrEntries: 'dtr_id', journals: 'journal_id', issueLogs: 'issue_id', evaluations: 'evaluation_id',
   evaluationScores: 'score_id', hteRatings: 'rating_id', grades: 'grade_id', sipReports: 'report_id',
   auditLogs: 'log_id',
+  // revised design
+  batches: 'batch_id', hteChoices: 'choice_id', hteProposals: 'proposal_id', soPackets: 'packet_id',
+  soPacketItems: 'item_id', feedback: 'feedback_id', exitRequirements: 'exit_id', programSettings: 'program_id',
 };
 
 function loadInitial() {

@@ -14,7 +14,8 @@ export function deploymentDetails(db, deployment) {
   const moa = db.moas.find((m) => m.moa_id === deployment.moa_id) || null;
   const supervisorUser = db.users.find((u) => u.user_id === deployment.supervisor_id) || null;
   const program = getProgram(db, student?.program_id);
-  const requirements = db.studentRequirements.filter((r) => r.deployment_id === deployment.deployment_id);
+  // Requirements belong to the student (revised design: Phase 1 starts before any placement).
+  const requirements = db.studentRequirements.filter((r) => r.student_id === deployment.student_id);
   return {
     deployment,
     student,

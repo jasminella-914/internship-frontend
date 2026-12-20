@@ -30,7 +30,7 @@ export default function StudentDashboard() {
       {!d && (
         <Card title="Start here">
           <p>You have not selected a Host Training Establishment (HTE) yet.</p>
-          <Link className="btn" to="/student/hte-directory">Open HTE Directory</Link>
+          <Link className="btn" to="/student/htes">Open HTE Directory</Link>
         </Card>
       )}
 
