@@ -1,140 +1,85 @@
 import { useState } from 'react';
-import { useAuth, useData, useSimulatedLoad, useToast } from '../../context/hooks';
-import { scopedDeployments } from '../../utils/selectors';
+import { Link } from 'react-router-dom';
+import { LuPlus } from 'react-icons/lu';
+import { useAuth, useData, useSimulatedLoad } from '../../context/hooks';
 import { formatDate, fullName } from '../../utils/helpers';
-import { CURRENT_SCHOOL_YEAR } from '../../data/mockData';
-import { Card, DataTable, Field, Loading, Modal, PageHeader, ProgressBar, StatusBadge } from '../../components/ui';
+import { currentWeek } from '../../utils/phase';
+import { adviseeIds, adviseeOf } from '../../utils/coordinator';
+import { EmptyState, Loading, PageHeader, StatusBadge } from '../../components/ui';
+import IssueFormModal from '../../components/coordinator/IssueFormModal';
 
-const EMPTY_ISSUE = { school_year: CURRENT_SCHOOL_YEAR, source: 'Coordinator', deployment_id: '', description: '', solution: '', recommendation: '' };
-
-// FR-3.05 hours summary (coordinator view) and FR-3.06 IssueLogs.
+// Attendance and weekly reports of deployed students, and the issue log (SIP Form 03).
 export default function Monitoring() {
   const ready = useSimulatedLoad();
   const { user } = useAuth();
-  const { db, insert, audit } = useData();
-  const toast = useToast();
-  const [viewing, setViewing] = useState(null);
-  const [issue, setIssue] = useState(EMPTY_ISSUE);
-  const [errors, setErrors] = useState({});
-  const [yearFilter, setYearFilter] = useState(CURRENT_SCHOOL_YEAR);
+  const { db } = useData();
+  const [logging, setLogging] = useState(false);
   if (!ready) return <Loading />;
 
-  const deps = scopedDeployments(db, user);
-  const ongoing = deps.filter((d) => d.deployment.status === 'Ongoing');
-  const years = [...new Set([CURRENT_SCHOOL_YEAR, ...db.issueLogs.map((i) => i.school_year)])].sort().reverse();
-  const issues = db.issueLogs.filter((i) => i.program_id === user.program_id && i.school_year === yearFilter);
-
-  function saveIssue(e) {
-    e.preventDefault();
-    const errs = {};
-    if (issue.description.trim().length < 10) errs.description = 'Describe the issue (at least 10 characters).';
-    if (!/^\d{4}-\d{4}$/.test(issue.school_year)) errs.school_year = 'Use the format 2026-2027.';
-    setErrors(errs);
-    if (Object.keys(errs).length) return;
-    insert('issueLogs', {
-      ...issue, program_id: user.program_id, deployment_id: issue.deployment_id ? Number(issue.deployment_id) : null,
-      logged_by: user.user_id, logged_at: new Date().toISOString(),
-    });
-    audit(user.user_id, 'Logged monitoring issue', 'IssueLogs', null);
-    toast.show('Issue logged. It will appear in SIP Form 03.');
-    setIssue(EMPTY_ISSUE);
-  }
-
-  const dtrOf = (id) => db.dtrEntries.filter((e) => e.deployment_id === id).sort((a, b) => b.entry_date.localeCompare(a.entry_date));
-  const journalsOf = (id) => db.journals.filter((j) => j.deployment_id === id).sort((a, b) => b.week_number - a.week_number);
+  const all = adviseeIds(db, user).map((id) => adviseeOf(db, id));
+  const deployed = all.filter((a) => a.dep?.status === 'Ongoing');
+  const issues = db.issueLogs.filter((i) => i.program_id === user.program_id).sort((a, b) => (b.logged_at || '').localeCompare(a.logged_at || ''));
+  const nameOfIssue = (i) => {
+    const sid = i.student_id ?? db.deployments.find((d) => d.deployment_id === i.deployment_id)?.student_id;
+    const u = db.users.find((x) => x.user_id === sid);
+    return u ? fullName(u) : null;
+  };
 
   return (
-    <>
-      <PageHeader title="Monitoring & DTR" subtitle="Track approved hours and journals of ongoing interns, and log issues." />
-      <Card title="Ongoing Interns">
-        <DataTable
-          rowKey={(d) => d.deployment.deployment_id}
-          rows={ongoing}
-          empty="No ongoing interns."
-          columns={[
-            { key: 'student', label: 'Intern', render: (d) => fullName(d.user) },
-            { key: 'hte', label: 'HTE', render: (d) => d.hte.company_name },
-            { key: 'sup', label: 'Supervisor', render: (d) => (d.supervisorUser ? fullName(d.supervisorUser) : '—') },
-            { key: 'hours', label: 'Approved Hours', render: (d) => (<><span className="small">{d.hours} / {d.deployment.target_hours}</span><ProgressBar value={d.hours} max={d.deployment.target_hours} /></>) },
-            { key: 'pending', label: 'Pending DTR', render: (d) => dtrOf(d.deployment.deployment_id).filter((e) => e.status === 'Pending').length },
-            { key: 'journals', label: 'Journals', render: (d) => journalsOf(d.deployment.deployment_id).length },
-            { key: 'view', label: 'Records', render: (d) => <button type="button" className="btn btn-sm" onClick={() => setViewing(d)}>View</button> },
-          ]}
-        />
-      </Card>
+    <div className="stack">
+      <PageHeader
+        title="Monitoring & Issues"
+        subtitle="Attendance and weekly reports of deployed students, and the issues you log during monitoring and site visits."
+        actions={<button type="button" className="btn" onClick={() => setLogging(true)}><LuPlus aria-hidden="true" /> Log an Issue</button>}
+      />
+      <section className="card card-flush">
+        <div className="card-head padded"><h2>Deployed students <span className="muted small">({deployed.length})</span></h2></div>
+        {deployed.length ? (
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Student</th><th>Week</th><th>Approved hours</th><th>Pending / returned</th><th>Weekly reports</th><th>Last time record</th></tr></thead>
+              <tbody>
+                {deployed.map((a) => {
+                  const behind = a.missed.length > 0 || a.dtr.returned > 0;
+                  return (
+                    <tr key={a.student.student_id}>
+                      <td data-label="Student"><Link to={`/coordinator/reports?student=${a.student.student_id}`}><strong>{a.name}</strong></Link><br /><span className="small muted">{a.details?.hte?.company_name}</span></td>
+                      <td data-label="Week" className="mono">{currentWeek(a.dep.start_date)}</td>
+                      <td data-label="Approved hours">
+                        <span className="progress"><span className="progress-fill" style={{ width: `${Math.min(100, (a.dtr.approved / a.requiredHours) * 100)}%` }} /></span>
+                        <span className="small mono">{a.dtr.approved.toFixed(1)} / {a.requiredHours}</span>
+                      </td>
+                      <td data-label="Pending / returned" className="small mono">{a.dtr.pending.toFixed(1)} h • {a.dtr.returned}</td>
+                      <td data-label="Weekly reports" className="small">
+                        {a.journals.length} submitted{a.ungraded.length ? ` • ${a.ungraded.length} to grade` : ''}
+                        {a.missed.length > 0 && <> <StatusBadge status={`Week ${a.missed.join(', ')} missed`} tone="danger" /></>}
+                      </td>
+                      <td data-label="Last time record" className="small">{formatDate(a.dtr.last)} {behind && <StatusBadge status="Follow up" tone="warning" />}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : <EmptyState message="No students are deployed right now." />}
+      </section>
 
-      <div className="grid-2">
-        <Card title="Log an Issue (IssueLogs)">
-          <form onSubmit={saveIssue} noValidate>
-            <div className="form-grid">
-              <Field label="School year" required error={errors.school_year}><input value={issue.school_year} onChange={(e) => setIssue({ ...issue, school_year: e.target.value })} /></Field>
-              <Field label="Source" required>
-                <select value={issue.source} onChange={(e) => setIssue({ ...issue, source: e.target.value })}>
-                  <option>Journal</option><option>Site visit</option><option>Coordinator</option>
-                </select>
-              </Field>
-            </div>
-            <Field label="Related intern (optional)">
-              <select value={issue.deployment_id} onChange={(e) => setIssue({ ...issue, deployment_id: e.target.value })}>
-                <option value="">— General / program-wide —</option>
-                {deps.map((d) => <option key={d.deployment.deployment_id} value={d.deployment.deployment_id}>{fullName(d.user)} — {d.hte.company_name}</option>)}
-              </select>
-            </Field>
-            <Field label="Issue / concern" required error={errors.description}><textarea rows={2} value={issue.description} onChange={(e) => setIssue({ ...issue, description: e.target.value })} /></Field>
-            <Field label="Action taken / solution"><textarea rows={2} value={issue.solution} onChange={(e) => setIssue({ ...issue, solution: e.target.value })} /></Field>
-            <Field label="Recommendation"><textarea rows={2} value={issue.recommendation} onChange={(e) => setIssue({ ...issue, recommendation: e.target.value })} /></Field>
-            <button type="submit" className="btn">Save issue</button>
-          </form>
-        </Card>
-        <Card
-          title="Logged Issues"
-          actions={(
-            <select value={yearFilter} onChange={(e) => setYearFilter(e.target.value)} aria-label="School year filter">
-              {years.map((y) => <option key={y}>{y}</option>)}
-            </select>
-          )}
-        >
-          <DataTable
-            rowKey="issue_id"
-            rows={issues}
-            empty="No issues logged for this school year."
-            columns={[
-              { key: 'source', label: 'Source' },
-              { key: 'description', label: 'Issue' },
-              { key: 'logged_at', label: 'Logged', render: (i) => formatDate(i.logged_at) },
-            ]}
-          />
-        </Card>
-      </div>
-
-      {viewing && (
-        <Modal wide title={`Records — ${fullName(viewing.user)}`} onClose={() => setViewing(null)}>
-          <h4>DTR entries</h4>
-          <DataTable
-            rowKey="dtr_id"
-            rows={dtrOf(viewing.deployment.deployment_id)}
-            empty="No DTR entries."
-            columns={[
-              { key: 'entry_date', label: 'Date', render: (e) => formatDate(e.entry_date) },
-              { key: 'time', label: 'Time', render: (e) => `${e.time_in} – ${e.time_out}` },
-              { key: 'hours_logged', label: 'Hours' },
-              { key: 'status', label: 'Status', render: (e) => <StatusBadge status={e.status} /> },
-            ]}
-          />
-          <h4>Weekly journals</h4>
-          <DataTable
-            rowKey="journal_id"
-            rows={journalsOf(viewing.deployment.deployment_id)}
-            empty="No journals."
-            columns={[
-              { key: 'week_number', label: 'Week' },
-              { key: 'activities', label: 'Activities' },
-              { key: 'challenges', label: 'Challenges', render: (j) => j.challenges || '—' },
-              { key: 'status', label: 'Status', render: (j) => <StatusBadge status={j.status} /> },
-            ]}
-          />
-        </Modal>
-      )}
-    </>
+      <section className="card">
+        <div className="card-head"><h2>Issue log <span className="muted small">({issues.length})</span></h2><span className="small muted">Included in the SIP Form 03 draft</span></div>
+        {issues.length ? (
+          <ul className="issue-list">
+            {issues.map((i) => (
+              <li key={i.issue_id}>
+                <p className="small"><strong>{formatDate(i.logged_at)} • {i.source}{nameOfIssue(i) ? ` • ${nameOfIssue(i)}` : ''}</strong> <span className="muted">({i.school_year})</span></p>
+                <p>{i.description}</p>
+                {i.solution && <p className="small"><span className="muted">Action taken:</span> {i.solution}</p>}
+                {i.recommendation && <p className="small"><span className="muted">Recommendation:</span> {i.recommendation}</p>}
+              </li>
+            ))}
+          </ul>
+        ) : <EmptyState message="No issues logged yet." />}
+      </section>
+      {logging && <IssueFormModal students={all.map((a) => ({ id: a.student.student_id, name: a.name, dep: a.dep }))} onClose={() => setLogging(false)} />}
+    </div>
   );
 }

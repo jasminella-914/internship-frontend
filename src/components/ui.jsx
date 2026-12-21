@@ -1,14 +1,16 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { LuInbox, LuX, LuTriangleAlert } from 'react-icons/lu';
 
 // Reusable UI building blocks used by every page.
 
 const STATUS_TONE = {
   Verified: 'success', Approved: 'success', Executed: 'success', Active: 'success', Issued: 'success',
-  Cleared: 'success', Ongoing: 'info', Completed: 'neutral', Released: 'success', Submitted: 'info',
+  Cleared: 'success', Ongoing: 'navy', Completed: 'neutral', Released: 'success', Submitted: 'navy',
   Pending: 'warning', Routing: 'warning', Drafted: 'neutral', Computed: 'info', Requested: 'warning',
   Returned: 'danger', Expired: 'danger', Inactive: 'neutral', Terminated: 'danger', 'Not issued': 'neutral',
   Draft: 'neutral', Certified: 'info', Signed: 'info', Disabled: 'danger', 'Not activated': 'warning',
+  Graded: 'navy', Corrected: 'info', Late: 'warning', 'Past due': 'danger', Flagged: 'danger', Expiring: 'warning',
 };
 
 export function StatusBadge({ status, tone }) {
@@ -86,15 +88,28 @@ export function ProgressBar({ value, max }) {
   );
 }
 
-export function Modal({ title, onClose, children, footer, wide = false }) {
-  // Close with the Escape key.
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+// Open modals, newest last, so Escape closes only the top one.
+const openModals = [];
 
-  return (
+export function Modal({ title, onClose, children, footer, wide = false }) {
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
+
+  // Close with the Escape key (only the modal on top).
+  useEffect(() => {
+    const token = {};
+    openModals.push(token);
+    const onKey = (e) => {
+      if (e.key === 'Escape' && openModals[openModals.length - 1] === token) closeRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      openModals.splice(openModals.indexOf(token), 1);
+    };
+  }, []);
+
+  const content = (
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className={`modal ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-head">
@@ -106,6 +121,8 @@ export function Modal({ title, onClose, children, footer, wide = false }) {
       </div>
     </div>
   );
+  // Rendered at the end of <body> so a modal opened from another modal sits on top of it.
+  return typeof document === 'undefined' ? content : createPortal(content, document.body);
 }
 
 export function Field({ label, error, required, children, hint }) {

@@ -7,12 +7,13 @@ import { Card, EmptyState, Loading, Modal, PageHeader } from '../../components/u
 import ReturnModal from '../../components/ReturnModal';
 
 // FR-3.03 approve/return DTRs and journals of ASSIGNED interns only. UI-04.
-export default function ReviewQueue() {
+// initialTab: 'dtr' (Time Records menu) or 'journal' (Weekly Reports menu).
+export default function ReviewQueue({ initialTab = 'dtr' }) {
   const ready = useSimulatedLoad();
   const { user } = useAuth();
   const { db, update } = useData();
   const toast = useToast();
-  const [tab, setTab] = useState('dtr');
+  const [tab, setTab] = useState(initialTab);
   const [returning, setReturning] = useState(null); // { table, id, label }
   const [photo, setPhoto] = useState(null);
   if (!ready) return <Loading />;

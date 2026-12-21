@@ -36,7 +36,7 @@ export default function EvaluationPage() {
     criteria.forEach((c) => {
       const v = scores[c.criterion_id];
       if (v === undefined || v === '') errs[c.criterion_id] = 'Score is required.';
-      else if (Number(v) < 0 || Number(v) > Number(c.max_score)) errs[c.criterion_id] = `Score must be from 0 to ${c.max_score}.`; // DVR-05
+      else if (Number(v) < Number(c.min_score ?? 0) || Number(v) > Number(c.max_score)) errs[c.criterion_id] = `Score must be from ${c.min_score ?? 0} to ${c.max_score}.`; // DVR-05; revised rubric: 60–100
     });
     setErrors(errs);
     if (Object.keys(errs).length) return;
@@ -72,7 +72,7 @@ export default function EvaluationPage() {
             {criteria.map((c) => (
               <div key={c.criterion_id} className="rubric-row">
                 <Field label={`${c.criterion_name} (weight ${c.weight}%)`} required error={errors[c.criterion_id]}>
-                  <input type="number" min="0" max={c.max_score} step="1" value={scores[c.criterion_id] ?? ''} onChange={(e) => setScores({ ...scores, [c.criterion_id]: e.target.value })} placeholder={`0 – ${c.max_score}`} />
+                  <input type="number" min={c.min_score ?? 0} max={c.max_score} step="1" value={scores[c.criterion_id] ?? ''} onChange={(e) => setScores({ ...scores, [c.criterion_id]: e.target.value })} placeholder={`${c.min_score ?? 0} – ${c.max_score}`} />
                 </Field>
                 <Field label="Comment (optional)">
                   <input value={comments[c.criterion_id] ?? ''} onChange={(e) => setComments({ ...comments, [c.criterion_id]: e.target.value })} />
